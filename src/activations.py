@@ -40,8 +40,6 @@ class ReLU:
         out[self.mask]=0
         return out
     
-        raise NotImplementedError("ReLU.forward를 구현하세요.")
-
     def backward(self, dout):
         """
         Args:

@@ -79,7 +79,6 @@ def train(model, criterion, optimizer, x_train, y_train,
             # TODO 4 (Update): optimizer로 model.params를 model.grads만큼 갱신하세요.
             optimizer.update(model.params, model.grads)
             batch_losses.append(loss)
-            optimizer.update(model.params, model.grads)
 
         epoch_loss = float(np.mean(batch_losses))
         loss_history.append(epoch_loss)

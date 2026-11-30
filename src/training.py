@@ -56,8 +56,6 @@ def train(model, criterion, optimizer, x_train, y_train,
     Returns:
         loss_history: epoch별 평균 손실 리스트
     """
-    # 아래 한 줄은 구현을 시작할 때 삭제하세요.
-
     rng = np.random.default_rng(seed)
     loss_history = []
     start_time = time.time()
@@ -79,9 +77,8 @@ def train(model, criterion, optimizer, x_train, y_train,
             model.backward(criterion.backward())
 
             # TODO 4 (Update): optimizer로 model.params를 model.grads만큼 갱신하세요.
-
-            batch_losses.append(loss)
             optimizer.update(model.params, model.grads)
+            batch_losses.append(loss)
 
         epoch_loss = float(np.mean(batch_losses))
         loss_history.append(epoch_loss)

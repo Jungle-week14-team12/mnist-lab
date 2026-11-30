@@ -46,18 +46,18 @@ class SoftmaxWithLoss:
                gradient check(허용 상대 오차 1e-6)가 1e-5 수준의 오차로 실패할 수 있습니다.
 
         힌트: 정답 클래스 확률만 골라내려면 y_prob[np.arange(batch_size), y_true]를 씁니다.
-
+   
         검증: 모든 logits가 0이면 확률이 모두 1/10이므로 손실은 ln(10) = 2.3026 이 됩니다.
         """
         # TODO: 위 1~4 순서대로 구현하세요.
-        shifted= logits - logits.max(axis=1,keepdims=True)
-        exp=np.exp(shifted)
-        self.y_prob = exp / exp.sum(axis=1,keepdims = True)
+        m = np.max(logits, axis=1, keepdims=True)
+        exp = np.exp(logits - m)
+        self.y_prob = exp / np.sum(exp, axis=1, keepdims=True) # 행별 합을 (B, 1)로 유지해야 (B, 10) / (B, 1)이 행마다 나눠짐
         self.y_true = y_true
-        p=self.y_prob[np.arange(len(y_true)),y_true]
-        
-        return -np.mean(np.log(np.clip(p,1e-7,1.0)))
-        
+        batch_size = len(y_true)
+
+        return -np.mean(np.log(np.clip((self.y_prob[np.arange(batch_size), y_true]), 1e-7, 1.0)))
+
     def backward(self):
         """
         Returns:
@@ -75,10 +75,11 @@ class SoftmaxWithLoss:
         검증: dx의 전체 합은 0에 가까워야 합니다. 왜 그런지 설명할 수 있어야 합니다.
         """
         # TODO: 위 1~3 순서대로 구현하세요.
-        batch_size=self.y_true.shape[0]
-
-        copy_prob=self.y_prob.copy()
-        copy_prob[np.arange(batch_size), self.y_true] -= 1 
-        dx = copy_prob / batch_size
         
+        batch_size = len(self.y_true)
+        dx = self.y_prob.copy()
+        dx[np.arange(batch_size), self.y_true] -= 1
+        dx /= batch_size
+
         return dx
+

@@ -50,8 +50,14 @@ class SoftmaxWithLoss:
         검증: 모든 logits가 0이면 확률이 모두 1/10이므로 손실은 ln(10) = 2.3026 이 됩니다.
         """
         # TODO: 위 1~4 순서대로 구현하세요.
-        raise NotImplementedError("SoftmaxWithLoss.forward를 구현하세요.")
-
+        shifted= logits - logits.max(axis=1,keepdims=True)
+        exp=np.exp(shifted)
+        self.y_prob = exp / exp.sum(axis=1,keepdims = True)
+        self.y_true = y_true
+        p=self.y_prob[np.arange(len(y_true)),y_true]
+        
+        return -np.mean(np.log(np.clip(p,1e-7,1.0)))
+        
     def backward(self):
         """
         Returns:
@@ -69,4 +75,10 @@ class SoftmaxWithLoss:
         검증: dx의 전체 합은 0에 가까워야 합니다. 왜 그런지 설명할 수 있어야 합니다.
         """
         # TODO: 위 1~3 순서대로 구현하세요.
-        raise NotImplementedError("SoftmaxWithLoss.backward를 구현하세요.")
+        batch_size=self.y_true.shape[0]
+
+        copy_prob=self.y_prob.copy()
+        copy_prob[np.arange(batch_size), self.y_true] -= 1 
+        dx = copy_prob / batch_size
+        
+        return dx

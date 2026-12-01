@@ -181,7 +181,7 @@ flowchart TD
 | 검증 | 실행 조건 | 결과 | 무엇을 확인했는가 |
 | --- | --- | --- | --- |
 | 작은 배열 단위 테스트 | 각 함수 | Day 1 13 passed, Day 1~2 누적 26 passed, Day 3 10 passed | 값과 shape |
-| 초기 loss | `ln(10)`과 비교 | 2.4359 (노트북, 앞 128개), 2.3808 (첫 학습 batch). ln 10 = 2.3026. 확률 합 1.0 | 출력층 forward |
+| 초기 loss | `ln(10)`과 비교 | 2.3808 (학습 첫 batch), ln 10 = 2.3026, 확률 합 1.0 | 출력층 forward |
 | gradient check | 최대 상대 오차 | 0.00e+00 (허용 1e-6). 모든 검사 위치에서 절대 차이가 atol 1e-8 이하라 0으로 기록됨 | backward 수학적 일치 |
 | gradient check 확장 | hidden 16, 파라미터별 40개씩 160개 위치 | 수치 미분과 backward의 최대 절대 차이 3.3e-11 | 4개 파라미터 모두 일치 |
 | 학습 Smoke | 인공 데이터, Adam lr 0.001, 5 epochs | 1.650 -> 0.007, 모든 파라미터 변화 True | 네 단계 연결과 parameter 변화 |

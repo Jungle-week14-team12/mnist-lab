@@ -273,8 +273,7 @@ after train   : [7 2 1 0 4 1 4 9 6 9]
 
 | # | 증상 | 처음 세운 가설·시도 | 확인한 최소 입력 | 실제 원인 | 수정 후 검증 |
 | --- | --- | --- | --- | --- | --- |
-| 1 | `SoftmaxWithLoss.backward`가 실행되면 `NameError`가 날 코드 (리뷰에서 발견) | `self.y_true - 1/batch_size` 한 줄로 "정답에서 1 빼고 B로 나누기"를 표현하려 함 | logits `[[2,0,0],[0,0,0]]`, y `[0,2]` | `batch_size`가 메서드 안에 정의되지 않음. 결과를 대입하지 않았고 return이 없음. 확률이 아닌 레이블 배열에서 뺌 | `batch_size = len(self.y_true)`, 결과 대입 후 return |
-| 2 | `(y_prob - y_true) / B`가 (2, 3) − (2,)에서 shape 에러를 낼 코드 (리뷰에서 발견) | 정답을 빼면 `p − onehot`이 된다고 생각함 | 같은 입력 | `y_true`는 one-hot (B, 10)이 아니라 레이블 (B,)임. broadcasting이 열 방향으로 맞춰져, B가 10이면 에러 없이 틀린 값이 나옴 | 복사본의 `[np.arange(B), y_true]` 위치에서만 1을 뺌. 손계산 dx `[[-0.1065, 0.0533, 0.0533], [0.1667, 0.1667, -0.3333]]`와 일치, Backward 테스트 통과 |
+| 1 | `(y_prob - y_true) / B`가 (2, 3) − (2,)에서 shape 에러를 낼 코드 (리뷰에서 발견) | 정답을 빼면 `p − onehot`이 된다고 생각함 | 같은 입력 | `y_true`는 one-hot (B, 10)이 아니라 레이블 (B,)임. broadcasting이 열 방향으로 맞춰져, B가 10이면 에러 없이 틀린 값이 나옴 | 복사본의 `[np.arange(B), y_true]` 위치에서만 1을 뺌. 손계산 dx `[[-0.1065, 0.0533, 0.0533], [0.1667, 0.1667, -0.3333]]`와 일치, Backward 테스트 통과 |
 | 3 | `ReLU.backward`가 받은 `dout`을 그 자리에서 수정 (테스트는 통과) | 책 코드처럼 `dout[mask] = 0` 후 반환 | 리뷰 중 발견 | 호출한 쪽 배열이 바뀜. forward의 "입력 수정 금지" 규칙과 어긋남 | `dx = dout.copy()` 뒤 수정. ReLU Backward 테스트 통과 |
 | 4 | `train()`이 shape 에러 `(B,10) @ (784,128)`를 낼 코드 (리뷰에서 발견) | gradient check 코드처럼 `criterion.forward(model.forward(...))` 형태를 사용 | logits (B, 10)이 첫 Affine (784, 128)에 들어가는 shape 추적 | Loss 단계에서 logits를 `model.forward`에 한 번 더 넣음. shape가 맞았다면 `self.x`와 mask가 덮어써져 조용히 틀렸을 것 | `criterion.forward(logits, y_batch)`로 수정. Smoke 테스트 통과 |
 | 5 | 머지 후 재측정한 첫 epoch loss가 **0.3664**로, 노트북 값 0.4561과 다름. 전체 테스트는 36 passed | REPORT 그래프용 측정값이 노트북과 달라, 같은 코드가 실행되는지 의심하고 노트북 커밋과 `main`의 `src/` 차이를 비교 | 같은 seed로 1 epoch만 실행 | 브랜치 머지 과정에서 `train()`에 `optimizer.update`가 한 batch당 **두 번** 들어감. 실제로는 lr 0.2로 학습한 셈. smoke 테스트는 loss 감소만 확인해 잡지 못함 | 중복 줄 제거. 재측정 결과 0.4561 → 0.0903, 97.05%로 노트북과 일치 |

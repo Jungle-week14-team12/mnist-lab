@@ -33,28 +33,28 @@ loss
 ### 1.1 한 미니배치에서 값이 오가는 길
 
 ```mermaid
-flowchart LR
-    X["x_batch<br/>(128, 784)"] --> A1["Affine1<br/>self.x 저장"]
+flowchart TD
+    X["x_batch (128, 784)"] --> A1["Affine1<br/>self.x 저장"]
     A1 -->|"(128, 128)"| R["ReLU<br/>self.mask 저장"]
     R -->|"(128, 128)"| A2["Affine2<br/>self.x 저장"]
     A2 -->|"logits (128, 10)"| L["SoftmaxWithLoss<br/>y_prob, y_true 저장"]
     L --> LOSS(["loss (scalar)"])
 
-    LOSS -.->|"dlogits = (p - onehot)/B<br/>(128, 10)"| A2b["Affine2.backward<br/>dW2 = np.dot(x.T, dout)<br/>db2 = np.sum(dout, axis=0)"]
-    A2b -.->|"dx = np.dot(dout, W2.T)<br/>(128, 128)"| Rb["ReLU.backward<br/>mask 위치를 0으로"]
+    LOSS -.->|"dlogits (128, 10)"| A2b["Affine2.backward<br/>dW2, db2"]
+    A2b -.->|"dx (128, 128)"| Rb["ReLU.backward<br/>mask 위치를 0으로"]
     Rb -.->|"(128, 128)"| A1b["Affine1.backward<br/>dW1, db1"]
 
-    A2b ==>|"grads W2, b2"| OPT["SGD.update<br/>param -= lr * grad"]
-    A1b ==>|"grads W1, b1"| OPT
-    OPT ==>|"같은 배열을 제자리 갱신"| A1
-    OPT ==> A2
+    A1b ==> OPT["SGD.update<br/>W1, b1, W2, b2 -= lr * grad"]
+    A2b ==> OPT
 ```
 
-실선은 forward, 점선은 backward, 굵은 선은 update입니다. forward에서 각 층이 저장한 값(`self.x`, `self.mask`, `y_prob`)은 backward에서 다시 사용됩니다.
+- 실선은 Forward, 점선은 Backward, 굵은 선은 Update임.
+- SGD는 Affine 층과 같은 배열을 제자리에서 갱신하므로, 다음 batch의 Forward는 바뀐 가중치로 계산됨.
+- Forward에서 각 층이 저장한 값(`self.x`, `self.mask`, `y_prob`)은 Backward에서 다시 사용됨.
 
 ### 1.2 첫 미니배치에서 실제로 측정한 backward
 
-학습 전 모델(seed 0)에 `train()`의 첫 batch를 넣고 층을 하나씩 거꾸로 호출해 측정했습니다.
+학습 전 모델(seed 0)에 `train()`의 첫 batch를 넣고 층을 하나씩 거꾸로 호출해 측정함.
 
 | 단계 | shape | 측정값 |
 | --- | --- | --- |
@@ -64,9 +64,9 @@ flowchart LR
 | ReLU.backward 통과 후 | (128, 128) | 평균 \|g\| 3.68e-04 (**51.2%** 위치가 mask로 0) |
 | Affine1.backward → `dx` | (128, 784) | 평균 \|g\| 2.94e-04, ‖dW1‖ 1.221, ‖db1‖ 0.125 |
 
-- `dlogits`의 전체 합이 0인 이유: 각 행에서 확률의 합도 1이고 one-hot의 합도 1이므로 행마다 1 − 1 = 0이 됩니다.
-- ReLU를 지나면서 평균 크기가 약 절반으로 줄어듭니다. forward 때 0 이하였던 51.2% 위치에서 gradient가 끊기기 때문입니다.
-- `dW2`와 `dW1`은 backward 중간에 만들어지고, 바로 다음 단계인 update에서 사용됩니다.
+- `dlogits`의 전체 합이 0인 이유: 각 행에서 확률의 합도 1이고 One-hot의 합도 1이므로 행마다 1 − 1 = 0이 됨.
+- ReLU를 지나면서 평균 크기가 약 절반으로 줄어듦. Forward 때 0 이하였던 51.2% 위치에서 Gradient가 끊기기 때문임.
+- `dW2`와 `dW1`은 Backward 중간에 만들어지고, 바로 다음 단계인 Update에서 사용됨.
 
 ### 1.3 `Forward -> Loss -> Backward -> Update`가 이 순서여야 하는 이유
 : 각 단계가 바로 앞 단계에서 계산한 결과를 사용하기 때문

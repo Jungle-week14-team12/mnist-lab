@@ -199,32 +199,33 @@ flowchart TD
 | 파라미터 수 | 101,770 (= 784×128 + 128 + 128×10 + 10) |
 | 첫 epoch loss | 0.4561 |
 | 마지막 epoch loss | 0.0903 |
+| test loss (1 epoch 후 → 10 epoch 후) | 0.2664 → 0.0984 |
 | 관찰한 정확도 (test 10,000장) | 학습 전 9.87% → 학습 후 97.05% |
 | 실행 시간 | 10.5초 , 로컬 CPU 부하에 따라 달라짐 |
 
 ### 4.1 loss 변화
 
 
-![MNIST baseline loss 곡선](images/loss_curve.png)
+![MNIST baseline train / test loss 곡선](images/train_test_loss_curve.png)
 
-```text
-epoch   1/10  loss 0.4561  (1.2s)
-epoch   2/10  loss 0.2478  (2.2s)
-epoch   3/10  loss 0.1990  (3.2s)
-epoch   4/10  loss 0.1681  (4.4s)
-epoch   5/10  loss 0.1464  (5.5s)
-epoch   6/10  loss 0.1300  (6.4s)
-epoch   7/10  loss 0.1169  (7.5s)
-epoch   8/10  loss 0.1067  (8.5s)
-epoch   9/10  loss 0.0979  (9.4s)
-epoch  10/10  loss 0.0903  (10.5s)
-loss: 0.4561 -> 0.0903
-observed accuracy: 97.05%
-parameters: 101,770
-```
+
+| Epoch | train loss | test loss |
+|---:|---:|---:|
+| 1 | 0.4561 | 0.2664 |
+| 2 | 0.2477 | 0.2069 |
+| 3 | 0.1992 | 0.1758 |
+| 4 | 0.1685 | 0.1524 |
+| 5 | 0.1465 | 0.1364 |
+| 6 | 0.1305 | 0.1233 |
+| 7 | 0.1171 | 0.1148 |
+| 8 | 0.1070 | 0.1066 |
+| 9 | 0.0978 | 0.1028 |
+| 10 | 0.0902 | 0.0984 |
 
 - 1 → 2 Epoch에서 Loss가 가장 크게 떨어지고(`0.4561 → 0.2478`), 이후에는 완만하게 감소해 10 Epoch에서 `0.0903`이 됨.
 - 첫 Epoch 평균 Loss(`0.4561`)가 초기 Loss보다 훨씬 낮은 이유는 Epoch Loss가 해당 Epoch 동안 469번 갱신하며 낮아진 Batch Loss들의 **평균**이기 때문임. Batch 단위로 기록하면 첫 Batch Loss는 `2.3808`, 마지막 Batch Loss는 `0.0433`임.
+- 초반에는 test Loss가 train Loss보다 낮음(1 Epoch: `0.2664` < `0.4561`). train Loss는 Epoch 동안의 평균이라 학습 초반의 높은 Loss가 섞이지만, test Loss는 Epoch이 끝난 뒤의 모델로 재기 때문임.
+- 8 Epoch부터 test Loss가 train Loss보다 살짝 높아짐(10 Epoch: train `0.0902`, test `0.0984`). 차이가 작고 test Loss도 계속 내려가므로, 10 Epoch 안에서는 과적합이라고 보기 어려움.
 
 ### 4.2 Gradient와 Update는 학습 중 어떻게 변했나
 

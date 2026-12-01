@@ -27,7 +27,19 @@ loss
 -> optimizer update
 ```
 
-`Forward -> Loss -> Backward -> Update`가 이 순서여야 하는 이유를 설명하세요.
+`Forward -> Loss -> Backward -> Update`가 이 순서여야 하는 이유<br/>
+: 각 단계가 바로 앞 단계에서 계산한 결과를 사용하기 때문
+1. Forward → Loss
+- 예측값이 없으면 Loss를 계산할 수 없음.
+2. Loss → Backward
+- Loss가 계산되어야 오차를 줄이기 위해 각 파라미터를 어느 방향으로 얼마나 바꿔야 할지 계산할 수 있음.
+- Backward는 Forward에서 저장한 입력값과 중간 계산 결과도 사용하므로, 해당 Forward 결과가 유지되어야 함.
+3. Backward → Update
+- Backward가 끝나야 현재 batch에 대한 Gradient가 계산됨.
+- Update는 이 Gradient를 이용해 파라미터를 변경하는 단계임.
+- Gradient가 계산되기 전에 Update하면 현재 batch가 아닌 이전 batch의 Gradient를 사용하게 됨.
+
+⇒ 한 batch에서 계산한 예측값과 Loss를 바탕으로 Gradient를 구하고, 그 Gradient로 파라미터를 갱신해야 하기 때문
 
 ## 2. 핵심 구현
 
